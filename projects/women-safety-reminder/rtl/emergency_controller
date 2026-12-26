@@ -1,0 +1,80 @@
+module emergency_controller(input clk,rst,alarm_button,safe_ack,sos_request,
+communication_ack,output reg buzzer_enable, output alert_request);
+	reg [2:0] timeout_count;
+	reg [1:0] retry_count;
+	reg alert_pending;
+	reg alert_active;
+//buzzer logic
+	always@(posedge clk or posedge rst)
+		begin
+			if(rst)
+				buzzer_enable<=1'b0;
+			else if(safe_ack)
+				buzzer_enable<=1'b0;
+			else if(alarm_button)
+				buzzer_enable<=1'b1;
+			else
+				buzzer_enable<=buzzer_enable;
+		end
+//timeout counter	
+	always@(posedge clk or posedge rst)
+		begin
+			if(rst)
+				timeout_count<=3'd0;
+			else if(sos_request)
+				timeout_count<=3'd0;
+			else if(communication_ack)
+				timeout_count<=3'd0;
+			else if(alert_pending && !communication_ack && retry_count < 2'd3)
+				timeout_count<=timeout_count+1;
+			else
+				timeout_count<=0;
+		end
+	//alert active
+	always @(posedge clk or posedge rst)
+		begin
+			if (rst)
+				alert_active <= 1'b0;
+			else if (communication_ack)
+				alert_active <= 1'b0;
+			else if (sos_request)
+				alert_active <= 1'b1;
+			else if (alert_active && timeout_count == 3'd4 &&
+				retry_count == 2'd3)
+				alert_active <= 1'b0;
+			else
+				alert_active <= alert_active;
+		end
+		//retry counter 
+	always@(posedge clk or posedge rst)
+		begin
+			if(rst)
+				retry_count<=2'd0;
+			else if(sos_request)
+				retry_count<=2'd0;
+			else if(communication_ack)
+				retry_count<=2'd0;
+			else if(alert_active && timeout_count==3'd4)
+				begin
+					if(retry_count<2'd3)
+						retry_count<=retry_count+1;
+					else 
+						retry_count<=retry_count;
+				end
+			else
+				retry_count<=retry_count;
+		end
+	//alert pending
+	always@(posedge clk or posedge rst)
+		begin
+			if(rst)
+				alert_pending<=1'b0;
+			else if(communication_ack)
+				alert_pending<=1'b0;
+			else if(sos_request)
+				alert_pending<=1'b1;
+			else
+				alert_pending<=alert_pending;
+		end
+	assign  alert_request =  alert_active;
+endmodule
