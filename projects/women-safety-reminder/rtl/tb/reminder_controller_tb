@@ -1,0 +1,94 @@
+module reminder_controller_tb; 
+
+    reg clk, rst, device_carried; 
+    reg [10:0] start_time, end_time, current_time; 
+    wire reminder_enable; 
+	
+    // DUT instantiation 
+	
+    reminder_controller DUT (.clk(clk),.rst(rst),.start_time(start_time),.end_time(end_time),.current_time(current_time),.device_carried(device_carried),.reminder_enable(reminder_enable)); 
+	
+    // Clock generation 
+    always
+	 begin
+        #10 clk = 0;
+		#10 clk =~clk; 
+
+    end 
+
+    // Initialize inputs 
+
+    task initialize; 
+		begin 
+			start_time =11'd0; 
+			end_time =11'd0; 
+			current_time =11'd0; 
+			device_carried =1'b0; 
+		end 
+    endtask 
+
+    // Reset task 
+
+    task reset; 
+		begin 
+			@(negedge clk); 
+			rst = 1'b1; 
+			@(negedge clk); 
+			rst = 1'b0; 
+		end 
+    endtask 
+
+  
+
+    // Input task 
+
+    task inputs(input [10:0] start_t,input [10:0] end_t,input [10:0] current_t,input dev_car); 
+		begin 
+			@(negedge clk); 
+			start_time = start_t; 
+			end_time = end_t; 
+			current_time = current_t; 
+			device_carried = dev_car; 
+		end 
+    endtask 
+
+  
+
+    // Test sequence 
+
+    initial
+		begin 
+
+			initialize; 
+
+			reset; 
+        // Test 1: Before start time 
+			inputs(11'd360, 11'd1140, 11'd359, 1'b0); 
+
+        // Test 2: At start time, device not carried 
+
+			inputs(11'd360, 11'd1140, 11'd360, 1'b0); 
+
+        // Test 3: Schedule active, device carried 
+
+			inputs(11'd360, 11'd1140, 11'd600, 1'b1); 
+
+        // Test 4: Device becomes uncarried 
+
+			inputs(11'd360, 11'd1140, 11'd600, 1'b0); 
+
+        // Test 5: End time reached 
+
+			inputs(11'd360, 11'd1140, 11'd1140, 1'b0); 
+
+			#20; 
+
+			$finish; 
+
+		end 
+
+        initial 
+
+          $monitor("time=%0t current_time=%0d device_carried=%b reminder_enable=%b",$time, current_time, device_carried, reminder_enable); 
+
+endmodule
