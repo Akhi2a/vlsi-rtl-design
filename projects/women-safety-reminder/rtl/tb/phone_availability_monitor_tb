@@ -1,0 +1,55 @@
+module phone_availability_monitor_tb;
+	reg clk,rst,phone_heartbeat;
+	wire phone_unavailable;
+	phone_availability_monitor DUT(.clk(clk),.rst(rst),.phone_heartbeat(phone_heartbeat),.phone_unavailable(phone_unavailable));
+	
+	always
+		begin
+			
+			#10 clk=~clk;
+		end
+	task initialize;
+		begin
+			clk=1'b0;
+			rst=1'b0;
+			phone_heartbeat=1'b1;
+		end
+	endtask
+	task reset;
+		begin
+		@(negedge clk)
+			 rst=1'b1;
+		@(negedge clk)
+			 rst=1'b0;
+		end
+	endtask
+	task phone_connected(input heart_beat);
+		begin
+			@(negedge clk)
+				phone_heartbeat=heart_beat;
+		end
+	endtask
+	initial
+		begin
+			initialize;
+				reset;
+				// phone connected
+				phone_connected(1'b1);
+				#20;
+				// disconnection for 3 cycles
+			    phone_connected(1'b0);
+				#60;
+				 phone_connected(1'b1);
+				#20;
+				// five consecutive low cycles
+				 phone_connected(1'b0);
+				 #110;
+				 //phone reconnects 
+				 phone_connected(1'b1);
+				 #20;
+				 //disconnection again
+				 phone_connected(1'b0);
+				 #110;
+				#2000 $finish;
+		end
+endmodule
