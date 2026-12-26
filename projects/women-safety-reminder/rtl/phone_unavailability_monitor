@@ -1,0 +1,47 @@
+module phone_availability_monitor(input clk,rst,phone_heartbeat,output phone_unavailable);
+	parameter PHONE_AVAILABLE=1'b0,
+			  PHONE_UNAVAILABLE=1'b1;
+	reg state,next_state;
+	reg [2:0] count;
+	//present state logic
+	
+	always@(posedge clk or posedge rst)
+		begin
+			if(rst)
+				state<=PHONE_AVAILABLE;
+			else
+				state<=next_state;
+		end
+	always@(posedge clk or posedge rst)
+		begin
+			if(rst)
+				count<=3'd0;
+			else if(phone_heartbeat)
+				count<=3'd0;
+			else if(state==PHONE_AVAILABLE)
+				begin
+					if(count==3'd4)
+						count<=3'd0;
+					else
+						count<=count+1;
+				end
+			else
+					count<=3'd0;
+		end
+	always@(*)
+		begin
+			next_state=PHONE_AVAILABLE;
+			case(state)
+				PHONE_AVAILABLE:if(!phone_heartbeat && count==3'd4)
+									next_state=PHONE_UNAVAILABLE;
+								else
+									next_state=PHONE_AVAILABLE;
+				PHONE_UNAVAILABLE:	if(phone_heartbeat)
+										next_state=PHONE_AVAILABLE;
+									else
+										next_state=PHONE_UNAVAILABLE;
+				default:next_state=state;
+			endcase
+		end
+	assign phone_unavailable = (state==PHONE_UNAVAILABLE)?1'b1:1'b0;
+endmodule
