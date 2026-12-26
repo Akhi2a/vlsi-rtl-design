@@ -1,0 +1,59 @@
+module wearable_top(
+    input clk,
+    input rst,
+
+    input [10:0] start_time,
+    input [10:0] end_time,
+    input [10:0] current_time,
+    input device_carried,
+
+    input phone_heartbeat,
+
+    input alarm_button,
+    input safe_ack,
+    input sos_request,
+    input communication_ack,
+
+    output buzzer_enable,
+    output alert_request,
+    output phone_unavailable,
+    output reminder_enable
+);
+
+    // Combined emergency trigger
+    wire emergency_trigger;
+
+    assign emergency_trigger = sos_request | phone_unavailable;
+
+    // Module 1: Reminder Controller
+    reminder_controller r1 (
+        .clk(clk),
+        .rst(rst),
+        .start_time(start_time),
+        .end_time(end_time),
+        .current_time(current_time),
+        .device_carried(device_carried),
+        .reminder_enable(reminder_enable)
+    );
+
+    // Module 2: Phone Availability Monitor
+    phone_availability_monitor p1 (
+        .clk(clk),
+        .rst(rst),
+        .phone_heartbeat(phone_heartbeat),
+        .phone_unavailable(phone_unavailable)
+    );
+
+    // Module 3: Emergency Controller
+    emergency_controller e1 (
+        .clk(clk),
+        .rst(rst),
+        .alarm_button(alarm_button),
+        .safe_ack(safe_ack),
+        .sos_request(emergency_trigger),
+        .communication_ack(communication_ack),
+        .buzzer_enable(buzzer_enable),
+        .alert_request(alert_request)
+    );
+
+endmodule
