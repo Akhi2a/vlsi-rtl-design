@@ -1,0 +1,81 @@
+module emergency_controller_tb;
+	reg clk,rst,alarm_button,safe_ack,sos_request,communication_ack;
+	wire buzzer_enable,alert_request;
+	
+	emergency_controller DUT(clk,rst,alarm_button,safe_ack,sos_request,communication_ack,buzzer_enable,alert_request);
+	
+	always
+		begin
+			
+			#10 clk=~clk;
+		end
+	task initialize;
+		begin
+			clk=1'b0;
+			rst=1'b0;
+			alarm_button=1'b0;
+			safe_ack=1'b0;
+			sos_request=1'b0;
+		communication_ack=1'b0;
+		end
+	endtask
+	task reset;
+		begin
+		@(negedge clk)
+			 rst=1'b1;
+		@(negedge clk)
+			 rst=1'b0;
+		end
+	endtask
+	task test_emergency(input alarm_val,safe_val,sos_val,comm_ack_val);
+		begin
+		@(negedge clk)
+			alarm_button=alarm_val;
+			safe_ack=safe_val;
+			sos_request=sos_val;
+		communication_ack=comm_ack_val;
+		end
+	endtask
+	initial
+		begin
+			initialize;
+				reset;
+				//Test 1: activate buzzer
+				test_emergency(1'b1,1'b0,1'b0,1'b0);
+				#10;
+				
+				//Test 2:release  button; buzzer remain on
+				test_emergency(1'b0,1'b0,1'b0,1'b0);
+				#10;
+				
+				// Test 3: Acknowledge safety
+				test_emergency(1'b0, 1'b1, 1'b0, 1'b0);
+				#10;
+				
+				// Test 4: Start SOS request
+				test_emergency(1'b0, 1'b0, 1'b1, 1'b0);
+				#10;
+
+				// Deassert SOS and wait for retries
+				test_emergency(1'b0, 1'b0, 1'b0, 1'b0);
+				#300;
+
+				// Test 5: Communication acknowledgement
+				test_emergency(1'b0, 1'b0, 1'b0, 1'b1);
+				#20;
+
+				// Test 6: Activate buzzer and SOS together
+				test_emergency(1'b1, 1'b0, 1'b1, 1'b0);
+				#10;
+
+				// ACK stops remote alert, but not the buzzer
+				test_emergency(1'b0, 1'b0, 1'b0, 1'b1);
+				#10;
+
+				// Safe ACK turns OFF the buzzer
+				test_emergency(1'b0, 1'b1, 1'b0, 1'b0);
+				#20;
+
+			#2000 $finish;
+		end
+endmodule
